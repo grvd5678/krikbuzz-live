@@ -9,12 +9,21 @@ import {
   User,
 } from './types';
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const DEFAULT_PROD_API = 'https://krikbuzz-live-9r5a.onrender.com';
 
-export const WS_BASE =
-  process.env.NEXT_PUBLIC_WS_URL ||
-  API_BASE.replace(/^http/, 'ws');
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1');
+
+export const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  (isLocalHost ? 'http://localhost:4000' : DEFAULT_PROD_API)
+).replace(/\/+$/, '');
+
+export const WS_BASE = (
+  process.env.NEXT_PUBLIC_WS_URL || API_BASE.replace(/^http/, 'ws')
+).replace(/\/+$/, '');
 
 async function apiFetch<T>(
   path: string,
