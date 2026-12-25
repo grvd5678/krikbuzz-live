@@ -162,7 +162,7 @@ export function createApp(deps: {
       res.status(404).json({ error: 'Match not found' });
       return;
     }
-    const balls = await storage.getAllMatchBalls(id);
+    const balls = await storage.getBallsSince(id, match.inningsStartSeq ?? 0);
     const analytics = computeMatchAnalytics(match, balls);
     res.json({ match, analytics });
   });

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import {
@@ -38,6 +38,7 @@ export interface Storage {
   getBallsSince(matchId: string, sinceSeq: number): Promise<BallEvent[]>;
   getBallsForInnings(matchId: string, innings: number): Promise<BallEvent[]>;
   getAllMatchBalls(matchId: string): Promise<BallEvent[]>;
+  pruneBallsBefore(matchId: string, minSeqToKeep: number): Promise<void>;
 
   // Predictions & Leaderboard
   createPrediction(prediction: Prediction): Promise<Prediction>;
@@ -140,6 +141,15 @@ export class MemoryStorage implements Storage {
   async getAllMatchBalls(matchId: string): Promise<BallEvent[]> {
     const list = this.balls.get(matchId) ?? [];
     return [...list].sort((a, b) => a.seq - b.seq);
+  }
+
+  async pruneBallsBefore(matchId: string, minSeqToKeep: number): Promise<void> {
+    const list = this.balls.get(matchId);
+    if (!list) return;
+    this.balls.set(
+      matchId,
+      list.filter((b) => b.seq >= minSeqToKeep)
+    );
   }
 
   async createPrediction(prediction: Prediction): Promise<Prediction> {
@@ -609,6 +619,14 @@ export class PostgresStorage implements Storage {
       .where(eq(ballsTable.matchId, matchId))
       .orderBy(asc(ballsTable.seq));
     return rows.map((r) => this.mapBallRow(r));
+  }
+
+  async pruneBallsBefore(matchId: string, minSeqToKeep: number): Promise<void> {
+    await this.db
+      .delete(ballsTable)
+      .where(
+        and(eq(ballsTable.matchId, matchId), lt(ballsTable.seq, minSeqToKeep))
+      );
   }
 
   private mapPredictionRow(r: typeof predictionsTable.$inferSelect): Prediction {

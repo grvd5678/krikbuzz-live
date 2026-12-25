@@ -352,6 +352,9 @@ export class MatchEngine {
             overs: '0.0',
             runRate: 0,
           };
+          if (newSeq > 200) {
+            void this.storage.pruneBallsBefore('demo', newSeq - 200).catch(() => {});
+          }
         } else {
           updatedMatch = { ...updatedMatch, status: 'completed' };
         }
